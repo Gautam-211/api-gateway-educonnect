@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      default-filters:
+        # Remove duplicate headers that confuse browsers/proxies
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      routes:
+        # === USER SERVICE ===
+        - id: user-service
+          uri: http://user-service:8081
+          predicates:
+            - Path=/api/users/**
+
+        # === COURSE SERVICE ===
+        - id: course-service-courses
+          uri: http://course-service:8082
+          predicates:
+            - Path=/api/courses/**
+
+        - id: course-service-lectures
+          uri: http://course-service:8082
+          predicates:
+            - Path=/api/lectures/**
+
+        - id: course-service-reviews
+          uri: http://course-service:8082
+          predicates:
+            - Path=/api/reviews/**
+
+        # === NOTIFICATION SERVICE ===
+        - id: notification-service
+          uri: http://notification-service:8083
+          predicates:
+            - Path=/api/notifications/**
+
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+# Forward proxy headers (X-Forwarded-*)
+server.forward-headers-strategy: framework
